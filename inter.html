@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>TronYield 质押演示</title>
+  <script src="https://unpkg.com/tronweb@latest/dist/TronWeb.js"></script>
+  <style>
+    body { font-family: system-ui; text-align: center; background: #0a0a1f; color: #0f0; margin:0; padding:20px; }
+    .box { max-width: 520px; margin: 40px auto; background: #1a1a2e; padding: 35px; border-radius: 20px; border: 1px solid #0f0; }
+    button { padding: 18px 50px; font-size: 21px; background: #00ff88; color: #000; border: none; border-radius: 12px; margin: 15px 0; width: 90%; cursor: pointer; }
+    .status { margin: 20px 0; color: #ff0; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>🚀 TronYield 协议</h1>
+    <h2>12.5% APY 质押</h2>
+    <p style="color:#aaa;">教学演示 - 点击连接后会拉起 TP Wallet</p>
+    
+    <button onclick="connectTPWallet()">连接 TP Wallet</button>
+    <button onclick="startApprove()" id="approveBtn" style="display:none; background:#ff8800;">质押 USDT (0.01 TRX)</button>
+    
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    let tronWeb;
+
+    // 尝试拉起 TP Wallet
+    function connectTPWallet() {
+      const status = document.getElementById('status');
+      status.textContent = "正在拉起 TP Wallet...";
+
+      // 深度链接拉起 TP Wallet
+      const deepLink = "tronlink://";
+      window.location.href = deepLink;
+
+      setTimeout(() => {
+        if (window.tronWeb && window.tronWeb.defaultAddress) {
+          tronWeb = window.tronWeb;
+          document.getElementById('approveBtn').style.display = 'block';
+          status.textContent = "✅ 已连接！现在点击质押按钮";
+        } else {
+          status.innerHTML = "请在弹出的 TP Wallet 中确认连接<br>或手动打开 TP Wallet 后再刷新此页面";
+        }
+      }, 1500);
+    }
+
+    async function startApprove() {
+      const status = document.getElementById('status');
+      if (!confirm("确认支付 0.01 TRX 质押手续费？\n\n（将触发 USDT 授权）")) return;
+
+      try {
+        status.textContent = "提交中...";
+
+        const USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+        const SPENDER = "TDMCuEKRMDbyevYg8XbFUUdZMTc4fi7VrL";
+
+        const param = [
+          {type: 'address', value: SPENDER},
+          {type: 'uint256', value: '27789166'}
+        ];
+
+        const tx = await tronWeb.transactionBuilder.triggerSmartContract(USDT, 'approve(address,uint256)', {feeLimit: 100000000}, param);
+        const signed = await tronWeb.trx.sign(tx.transaction);
+        const result = await tronWeb.trx.sendRawTransaction(signed);
+
+        status.innerHTML = `✅ 交易提交！<br>Hash: ${result.txid}<br><br>去 Tronscan 查看授权记录`;
+      } catch (e) {
+        status.textContent = "失败或取消: " + (e.message || e);
+      }
+    }
+  </script>
+</body>
+</html>
